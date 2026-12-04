@@ -12,7 +12,24 @@ export function configuration(environment) {
 	const token = environment.PAYLOADBAY_RUNNER_TOKEN;
 	if (!token || token.length < 32 || token.length > 4096 || /[\r\n]/.test(token)) throw Error("runner_token_required");
 
-	return { server: server.origin, target: target.href, token, timeoutMs: 15000 };
+	return {
+		server: server.origin,
+		target: target.href,
+		token,
+		timeoutMs: integer(environment, "PAYLOADBAY_RUNNER_TIMEOUT_MS", 15000, 1000, 60000),
+		pollIntervalMs: integer(environment, "PAYLOADBAY_RUNNER_POLL_INTERVAL_MS", 2000, 250, 60000),
+		maxBackoffMs: integer(environment, "PAYLOADBAY_RUNNER_MAX_BACKOFF_MS", 30000, 1000, 300000),
+		graceMs: integer(environment, "PAYLOADBAY_RUNNER_GRACE_MS", 10000, 0, 120000),
+	};
+}
+
+function integer(environment, name, fallback, minimum, maximum) {
+	const raw = environment[name];
+	if (raw === undefined || raw === "") return fallback;
+	const value = Number(raw);
+	if (!/^[0-9]+$/.test(raw) || value < minimum || value > maximum) throw Error(name.toLowerCase() + "_out_of_range");
+
+	return value;
 }
 
 async function boundedBody(response, maximum, signal) {
